@@ -1,0 +1,13 @@
+#!/usr/bin/sh
+# Runs Ruki when a kernel is installed or removed. Called by kernel-install as:
+#   96-ruki.install COMMAND KERNEL-VERSION ENTRY-DIR [KERNEL-IMAGE [INITRD...]]
+#
+# Always exits 0, even if Ruki crashes, so that it never interrupts a kernel update. Failures are
+# written to the journal and shown by `ruki status`. Do not use `exec` here: it would pass on
+# Ruki's exit status.
+
+RUKI=/usr/bin/ruki
+
+[ -x "$RUKI" ] || exit 0
+"$RUKI" kernel-install "$@"
+exit 0

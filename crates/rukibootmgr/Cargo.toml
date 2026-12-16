@@ -1,0 +1,19 @@
+[package]
+name = "rukibootmgr"
+description = "Library that reads the UEFI boot configuration and can update boot entries and boot order for Ruki."
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+firmware-write = []
+
+[dependencies]
+thiserror.workspace = true
+rustix.workspace = true
+
+[dev-dependencies]
+proptest = "1.12"
+tempfile = "3.27"

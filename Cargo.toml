@@ -1,0 +1,18 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/rukibldr",
+    "crates/rukibootmgr",
+    "crates/ruki",
+]
+
+[workspace.package]
+version = "1.0.0"
+edition = "2024"
+authors = ["Skynõx"]
+license = "MIT OR Apache-2.0"
+publish = false
+
+[workspace.dependencies]
+thiserror = "2.0"
+rustix = { version = "1.1", default-features = false, features = ["std", "fs"] }

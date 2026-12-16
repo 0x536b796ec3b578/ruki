@@ -1,0 +1,19 @@
+# Makes a healthy trial boot the default and removes old builds. In a trial boot, it waits
+# 3 minutes, then retries every 2 minutes, up to 15 times. In any other boot, it checks once.
+[Unit]
+Description=Ruki: make a healthy trial boot the default
+# To add your own boot check, give its service RequiredBy=boot-complete.target. The trial is
+# confirmed only if the check succeeds.
+Requires=boot-complete.target
+After=boot-complete.target ruki-boot-reconcile.service
+Wants=ruki-boot-reconcile.service
+ConditionPathExists=/var/lib/ruki/ledger
+ConditionPathIsDirectory=/sys/firmware/efi/efivars
+
+[Service]
+# Lets startup finish while the command waits. The health check requires a finished startup.
+Type=exec
+ExecStart=/usr/bin/ruki boot confirm --wait
+
+[Install]
+WantedBy=multi-user.target

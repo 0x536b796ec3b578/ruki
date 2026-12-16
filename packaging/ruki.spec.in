@@ -1,0 +1,96 @@
+# packaging/dist.sh sets the version from Cargo.toml.
+
+Name:           ruki
+Version:        @VERSION@
+Release:        1%{?dist}
+Summary:        Signed Unified Kernel Images with trial boots and automatic rollback for Fedora
+
+License:        MIT OR Apache-2.0
+Source0:        ruki-%{version}.tar.gz
+Source1:        ruki-%{version}-vendor.tar.gz
+
+ExclusiveArch:  x86_64
+
+BuildRequires:  cargo
+BuildRequires:  rust
+BuildRequires:  systemd-rpm-macros
+# One test needs the script command.
+BuildRequires:  util-linux-script
+
+# UKI build
+Requires:       dracut >= 111
+Requires:       binutils
+Requires:       systemd-boot-unsigned
+# UKI signing and verification
+Requires:       sbsigntools
+# Secure Boot
+Requires:       shim-x64
+Requires:       mokutil
+# Signing key creation
+Requires:       openssl
+# kernel-install, boot services and health checks
+Requires:       systemd
+# Optional TPM2 unlocking
+Recommends:     tpm2-tools
+%{?systemd_requires}
+
+%description
+Ruki boots Fedora directly from signed Unified Kernel Images (UKIs), without GRUB.
+
+It builds a UKI for every new kernel, signs it with your own Secure Boot key and tries it once.
+The UKI becomes the default only after a healthy boot. If the trial fails, the system returns to
+the previous default. Fedora's GRUB entry is kept as a fallback.
+
+Ruki can also unlock the LUKS2 root volume with the TPM2.
+
+%prep
+%autosetup -n ruki-%{version} -a1
+mkdir -p .cargo
+cat > .cargo/config.toml <<'CFG'
+[source.crates-io]
+replace-with = "vendored-sources"
+
+[source.vendored-sources]
+directory = "vendor"
+CFG
+
+%build
+cargo build --release --locked --offline -p ruki
+
+%install
+packaging/install.sh files %{buildroot} target/release/ruki
+
+%check
+# The tests never touch the build system's firmware, disks or TPM.
+cargo test --release --locked --offline --workspace
+
+%post
+%systemd_post ruki-boot-reconcile.service ruki-boot-confirm.service
+
+%preun
+%systemd_preun ruki-boot-reconcile.service ruki-boot-confirm.service
+# On removal, but not on upgrade, make Fedora's own entry the default again. The installed UKIs
+# are kept. To remove them too, run `ruki disable --purge` before removing the package.
+if [ "$1" -eq 0 ] && [ -e %{_sharedstatedir}/ruki/ledger ]; then
+    %{_bindir}/ruki disable >/dev/null 2>&1 \
+        || echo "ruki: the boot order was not restored. Check it with: sudo efibootmgr" >&2
+fi
+
+%postun
+%systemd_postun ruki-boot-reconcile.service ruki-boot-confirm.service
+
+%files
+%license LICENSE-MIT LICENSE-APACHE
+%doc README.md
+%{_bindir}/ruki
+%{_prefix}/lib/kernel/install.d/96-ruki.install
+%{_unitdir}/ruki-boot-reconcile.service
+%{_unitdir}/ruki-boot-confirm.service
+%{_presetdir}/80-ruki.preset
+%{_prefix}/lib/dracut/modules.d/90ruki-pcrextend/
+# /etc/ruki and /var/lib/ruki are not listed, so removing the package keeps the signing key and
+# Ruki's state.
+
+%changelog
+* Mon Dec 14 2026 Skynõx - 1.0.0-1
+- Initial release

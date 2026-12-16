@@ -1,0 +1,20 @@
+# Runs early at every boot. Finishes interrupted operations, records the result of the last trial,
+# schedules a postponed one and removes old builds.
+[Unit]
+Description=Ruki: record the result of the last trial boot
+After=local-fs.target
+# fwupd can also set BootNext.
+Before=fwupd.service ruki-boot-confirm.service
+RequiresMountsFor=/var/lib/ruki /boot/efi
+ConditionPathExists=/var/lib/ruki/ledger
+ConditionPathIsDirectory=/sys/firmware/efi/efivars
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/ruki boot reconcile
+# Exit status 3 means that the trial failed or did not run. The service itself worked.
+SuccessExitStatus=3
+
+[Install]
+WantedBy=multi-user.target

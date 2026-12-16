@@ -1,0 +1,3 @@
+# Both services do nothing until the first UKI is built, or while Ruki is disabled.
+enable ruki-boot-reconcile.service
+enable ruki-boot-confirm.service

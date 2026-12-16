@@ -1,0 +1,7 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc a7a86eb220f19ec64e8b265a5110e5ede66074e00bb93b399c1a839040717fff # shrinks to c = KernelCmdline("a ruki.uki=0123456789abcdef0123456789abcdef"), pos = Index(18045727898194126581), byte = 0, kind = 1
